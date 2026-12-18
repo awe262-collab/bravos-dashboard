@@ -1,4 +1,3 @@
-[README.md](https://github.com/user-attachments/files/36530397/README.md)
 # Bravos 全策略動態回測儀表板（GitHub Pages 自動更新版）
 
 **Idea by Tony, Made by Gemini**

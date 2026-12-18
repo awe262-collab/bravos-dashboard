@@ -1,0 +1,1288 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bravos 全策略動態回測儀表板 (2020–2026)</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans TC', system-ui, -apple-system, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .preset-btn.active {
+      background-color: #1e3a5f;
+      color: #ffffff;
+      border-color: #1e3a5f;
+    }
+    .tab-btn.active {
+      background-color: #ffffff;
+      color: #0f172a;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
+    }
+    .sort-th { cursor: pointer; user-select: none; }
+    .sort-th:hover { background-color: #e2e8f0; }
+    tr.strat-row { cursor: pointer; transition: background-color 0.12s ease; }
+    tr.strat-row:hover { background-color: #eff6ff !important; }
+    tr.strat-row.selected-row { background-color: #dbeafe !important; font-weight: 600; }
+    tr.strat-row.highlight-c21 { background-color: #fef9c3; }
+
+    body.dark-mode {
+      background-color: #090d16;
+      color: #f8fafc;
+    }
+    body.dark-mode header {
+      background-color: #030712 !important;
+      border-color: #1e293b !important;
+    }
+    body.dark-mode .bg-white {
+      background-color: #111827 !important;
+      color: #f8fafc !important;
+    }
+    body.dark-mode .bg-slate-50,
+    body.dark-mode .bg-slate-100 {
+      background-color: #1e293b !important;
+      color: #e2e8f0 !important;
+    }
+    body.dark-mode .bg-amber-50\/70,
+    body.dark-mode .bg-sky-50\/40,
+    body.dark-mode .bg-amber-50\/40 {
+      background-color: #1e293b !important;
+      color: #f8fafc !important;
+    }
+    body.dark-mode .border-slate-200,
+    body.dark-mode .border-slate-100,
+    body.dark-mode .border-slate-300,
+    body.dark-mode .divide-slate-100 > :not([hidden]) ~ :not([hidden]) {
+      border-color: #334155 !important;
+    }
+    body.dark-mode .text-slate-900,
+    body.dark-mode .text-slate-800 {
+      color: #f8fafc !important;
+    }
+    body.dark-mode .text-slate-700,
+    body.dark-mode .text-slate-600 {
+      color: #cbd5e1 !important;
+    }
+    body.dark-mode .text-slate-500 {
+      color: #94a3b8 !important;
+    }
+    body.dark-mode .text-sky-800,
+    body.dark-mode .text-sky-700,
+    body.dark-mode .text-sky-900 {
+      color: #38bdf8 !important;
+    }
+    body.dark-mode .text-emerald-700,
+    body.dark-mode .text-emerald-800 {
+      color: #34d399 !important;
+    }
+    body.dark-mode .text-indigo-700 {
+      color: #818cf8 !important;
+    }
+    body.dark-mode .text-amber-600,
+    body.dark-mode .text-amber-900 {
+      color: #fbbf24 !important;
+    }
+    body.dark-mode .text-rose-600 {
+      color: #fb7185 !important;
+    }
+    body.dark-mode .bg-sky-50 {
+      background-color: rgba(14, 165, 233, 0.16) !important;
+    }
+    body.dark-mode .bg-emerald-50 {
+      background-color: rgba(16, 185, 129, 0.16) !important;
+    }
+    body.dark-mode .bg-amber-100 {
+      background-color: rgba(245, 158, 11, 0.22) !important;
+      color: #fcd34d !important;
+    }
+    body.dark-mode tr.strat-row:hover {
+      background-color: #1e293b !important;
+    }
+    body.dark-mode tr.strat-row.selected-row {
+      background-color: #1e3a5f !important;
+      color: #ffffff !important;
+    }
+    body.dark-mode tr.strat-row.highlight-c21 {
+      background-color: rgba(234, 179, 8, 0.18) !important;
+    }
+    body.dark-mode .sort-th:hover {
+      background-color: #334155 !important;
+    }
+    body.dark-mode .preset-btn {
+      background-color: #1e293b;
+      color: #cbd5e1;
+      border-color: #334155;
+    }
+    body.dark-mode .preset-btn.active {
+      background-color: #0284c7;
+      color: #ffffff;
+      border-color: #0284c7;
+    }
+    body.dark-mode input,
+    body.dark-mode select {
+      color-scheme: dark;
+    }
+    body.dark-mode .hero-pill-light {
+      background-color: rgba(15, 23, 42, 0.72) !important;
+      color: #f8fafc !important;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+  <!-- Top Header -->
+  <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center font-bold text-sm shrink-0 shadow">
+          v4.4
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">Bravos 全策略動態回測儀表板</h1>
+          <p class="text-xs text-slate-400 truncate">完整 2020-01-02 至 __LATEST_DATE__（__TOTAL_DAYS__ 交易日）· 25 策略 × 16 訊號即時重算</p>
+        </div>
+      </div>
+
+      <!-- View Switcher + Top-Right Light/Dark Toggle -->
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="inline-flex bg-slate-800 p-1 rounded-lg border border-slate-700 text-xs sm:text-sm font-medium">
+          <button id="tabSingle" type="button" class="tab-btn active px-3 py-1.5 rounded-md transition">
+            單一區間分析
+          </button>
+          <button id="tabCompare" type="button" class="tab-btn text-slate-300 hover:text-white px-3 py-1.5 rounded-md transition">
+            雙日期區間對比 (A vs B)
+          </button>
+        </div>
+        <button id="btnThemeToggle" type="button" title="切換淺色（白底黑字）／夜間深色（黑底白字）"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-600 bg-slate-800 hover:bg-slate-700 text-white text-xs sm:text-sm font-semibold transition shadow-sm">
+          <span id="themeIcon">🌙</span>
+          <span id="themeLabel">夜間深色</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-5 space-y-5">
+    <!-- PROMINENT DAILY SIGNAL HERO BANNER (FULL WIDTH) -->
+    <section id="signalHero" class="rounded-2xl border-2 shadow-md p-4 sm:p-5 transition-colors">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div class="flex flex-wrap items-center gap-4">
+          <div>
+            <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider opacity-85">
+              <span class="inline-block w-2.5 h-2.5 rounded-full animate-pulse bg-current"></span>
+              <span>今日最新訊號 · v4.4-P1 Core (+TB50+NoVR)</span>
+            </div>
+            <div class="flex flex-wrap items-baseline gap-3 mt-1">
+              <span id="heroSignalState" class="text-4xl sm:text-5xl font-black tracking-tight leading-none">-</span>
+              <span id="heroActionPill" class="hero-pill-light inline-flex items-center px-3 py-1 rounded-full text-sm sm:text-base font-bold bg-white/85 text-slate-900 shadow-sm">-</span>
+            </div>
+          </div>
+          <div class="hidden sm:block h-12 w-px bg-current opacity-20"></div>
+          <div>
+            <div class="text-xs font-semibold opacity-75">★ Code 25 (P2 旗艦) 實盤倉位</div>
+            <div id="heroPosC25" class="text-2xl sm:text-3xl font-extrabold tracking-tight mt-0.5">-</div>
+            <div id="heroPosAlt" class="text-xs opacity-80 mt-0.5">-</div>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:items-end gap-2">
+          <div class="flex flex-wrap items-center gap-2 text-xs font-semibold">
+            <span id="heroDateBadge" class="px-2.5 py-1 rounded-lg bg-slate-900/10 tabular-nums">美股收市：-</span>
+            <span id="heroUpdatedBadge" class="px-2.5 py-1 rounded-lg bg-slate-900/10 tabular-nums">更新：-</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs sm:text-sm font-semibold tabular-nums opacity-90">
+            <span>TOT_E2 <strong id="heroTotE2">-</strong></span>
+            <span>A_E2 <strong id="heroAE2">-</strong></span>
+            <span>SPX200 <strong id="heroSpx200">-</strong></span>
+            <span>VIX <strong id="heroVix">-</strong></span>
+            <span>AggRS <strong id="heroAggrs">-</strong></span>
+            <span>IRX <strong id="heroIrx">-</strong></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Shared Strategy & Model Controls -->
+    <section class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-4">
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        <div>
+          <label for="inpCapital" class="block text-xs font-semibold text-slate-600 mb-1">初始本金 (USD)</label>
+          <input id="inpCapital" type="number" min="1000" step="10000" value="100000"
+            class="w-full rounded-lg border border-slate-300 bg-amber-50/70 px-2.5 py-1.5 text-sm font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-sky-500" />
+        </div>
+        <div>
+          <label for="selStrategy" class="block text-xs font-semibold text-slate-600 mb-1">主策略 (Code 1–25)</label>
+          <select id="selStrategy"
+            class="w-full rounded-lg border border-slate-300 bg-amber-50/70 px-2.5 py-1.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-sky-500"></select>
+        </div>
+        <div>
+          <label for="selOverlay" class="block text-xs font-semibold text-slate-600 mb-1">疊加對比策略 (選填)</label>
+          <select id="selOverlay"
+            class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"></select>
+        </div>
+        <div class="col-span-2 sm:col-span-1 lg:col-span-1">
+          <label for="selSignal" class="block text-xs font-semibold text-slate-600 mb-1">訊號來源 (16 組)</label>
+          <select id="selSignal"
+            class="w-full rounded-lg border border-slate-300 bg-amber-50/70 px-2.5 py-1.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sky-500"></select>
+        </div>
+        <div>
+          <label for="selMode" class="block text-xs font-semibold text-slate-600 mb-1">成交模式</label>
+          <select id="selMode"
+            class="w-full rounded-lg border border-slate-300 bg-amber-50/70 px-2.5 py-1.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sky-500">
+            <option value="1">Mode 1：同日收市</option>
+            <option value="2">Mode 2：次日開市</option>
+          </select>
+        </div>
+        <div>
+          <label for="selSlip" class="block text-xs font-semibold text-slate-600 mb-1">交易滑點</label>
+          <select id="selSlip"
+            class="w-full rounded-lg border border-slate-300 bg-amber-50/70 px-2.5 py-1.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sky-500">
+            <option value="0">0 bps (無滑點)</option>
+            <option value="0.0005" selected>5 bps (實戰 / 2bps SGOV)</option>
+            <option value="0.001">10 bps (壓力測試)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Active Strategy Config Pills -->
+      <div id="stratConfigBar" class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100 text-xs">
+        <span class="font-semibold text-slate-500">當前配置：</span>
+        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">
+          <span class="w-2 h-2 rounded-full bg-slate-400"></span>Cash: <strong id="cfgCash">-</strong>
+        </span>
+        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-sky-50 text-sky-800">
+          <span class="w-2 h-2 rounded-full bg-sky-500"></span>Moderate: <strong id="cfgMod">-</strong>
+        </span>
+        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800">
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>Aggressive: <strong id="cfgAgg">-</strong>
+        </span>
+        <span id="cfgDesc" class="text-slate-500 ml-auto hidden md:inline"></span>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 1: SINGLE RANGE ANALYSIS ==================== -->
+    <div id="viewSingle" class="space-y-5">
+      <!-- Date Range Picker Bar -->
+      <section class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-500">自由選擇日期</span>
+          <div class="flex items-center gap-2">
+            <input id="inpStart" type="date" min="2020-01-02" max="__LATEST_DATE__" value="2023-01-03"
+              class="rounded-lg border border-slate-300 bg-amber-50/70 px-2.5 py-1.5 text-sm font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-sky-500" />
+            <span class="text-slate-400 font-medium">至</span>
+            <input id="inpEnd" type="date" min="2020-01-02" max="__LATEST_DATE__" value="__LATEST_DATE__"
+              class="rounded-lg border border-slate-300 bg-amber-50/70 px-2.5 py-1.5 text-sm font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-sky-500" />
+          </div>
+          <span id="lblDays" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 tabular-nums">- 交易日</span>
+        </div>
+
+        <!-- Quick Presets -->
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" data-start="2020-01-02" data-end="__LATEST_DATE__" class="preset-btn px-2.5 py-1 text-xs font-medium rounded-lg border border-slate-200 hover:bg-slate-50 transition">7Y 全程</button>
+          <button type="button" data-start="2021-01-04" data-end="__LATEST_DATE__" class="preset-btn px-2.5 py-1 text-xs font-medium rounded-lg border border-slate-200 hover:bg-slate-50 transition">2021–2026</button>
+          <button type="button" data-start="2023-01-03" data-end="__LATEST_DATE__" class="preset-btn active px-2.5 py-1 text-xs font-medium rounded-lg border border-slate-200 hover:bg-slate-50 transition">2023–2026</button>
+          <button type="button" data-start="2025-10-01" data-end="__LATEST_DATE__" class="preset-btn px-2.5 py-1 text-xs font-medium rounded-lg border border-slate-200 hover:bg-slate-50 transition">2025-10 起</button>
+          <button type="button" data-start="2026-01-04" data-end="__LATEST_DATE__" class="preset-btn px-2.5 py-1 text-xs font-medium rounded-lg border border-slate-200 hover:bg-slate-50 transition">2026 YTD</button>
+        </div>
+      </section>
+
+      <!-- KPI Scoreboard -->
+      <section class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
+        <div class="bg-white rounded-xl border border-slate-200 p-3 shadow-sm">
+          <div class="text-xs text-slate-500 font-medium">期末資產 (USD)</div>
+          <div id="kpiNav" class="text-base sm:text-lg font-bold text-slate-900 tabular-nums mt-1">-</div>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 p-3 shadow-sm">
+          <div class="text-xs text-slate-500 font-medium">淨利 (USD)</div>
+          <div id="kpiProfit" class="text-base sm:text-lg font-bold text-emerald-700 tabular-nums mt-1">-</div>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 p-3 shadow-sm">
+          <div class="text-xs text-slate-500 font-medium">期間總回報</div>
+          <div id="kpiRet" class="text-base sm:text-lg font-bold text-emerald-700 tabular-nums mt-1">-</div>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 p-3 shadow-sm">
+          <div class="text-xs text-slate-500 font-medium">最大回撤 MDD</div>
+          <div id="kpiMdd" class="text-base sm:text-lg font-bold text-rose-600 tabular-nums mt-1">-</div>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 p-3 shadow-sm">
+          <div class="text-xs text-slate-500 font-medium">回報 / 回撤</div>
+          <div id="kpiRatio" class="text-base sm:text-lg font-bold text-indigo-700 tabular-nums mt-1">-</div>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 p-3 shadow-sm">
+          <div class="text-xs text-slate-500 font-medium">完整回合勝率</div>
+          <div id="kpiWin" class="text-base sm:text-lg font-bold text-slate-900 tabular-nums mt-1">-</div>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 p-3 shadow-sm">
+          <div class="text-xs text-slate-500 font-medium">官方 C17 回報</div>
+          <div id="kpiOffRet" class="text-base sm:text-lg font-bold text-amber-600 tabular-nums mt-1">-</div>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 p-3 shadow-sm">
+          <div class="text-xs text-slate-500 font-medium">超額 vs 官方</div>
+          <div id="kpiExcess" class="text-base sm:text-lg font-bold text-sky-700 tabular-nums mt-1">-</div>
+        </div>
+      </section>
+
+      <!-- Live Hover Inspector Bar -->
+      <section class="bg-slate-800 text-white rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm shadow-sm">
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1 tabular-nums">
+          <span class="text-slate-400">滑鼠游標讀數：</span>
+          <span>日期 <strong id="hovDate" class="text-sky-300">-</strong></span>
+          <span>已選策略 <strong id="hovNav" class="text-white">-</strong> (<span id="hovRet" class="text-emerald-300">-</span>)</span>
+          <span>官方 C17 <strong id="hovOffNav" class="text-amber-300">-</strong></span>
+          <span>回撤 <strong id="hovDd" class="text-rose-300">-</strong></span>
+          <span id="hovStateBadge" class="px-2 py-0.5 rounded bg-slate-700 text-slate-200 text-xs font-medium">-</span>
+        </div>
+        <span class="text-xs text-slate-400 hidden sm:inline">移動滑鼠至下方折線圖即可鎖定查看逐日日期與金額</span>
+      </section>
+
+      <!-- Two Charts Side-by-Side (mirrors Excel Summary_Classic23) -->
+      <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <!-- Chart 1: NAV Curve -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-sm sm:text-base font-bold text-slate-900">已選策略資產淨值 vs Bravos 官方基準</h2>
+              <p id="navChartSub" class="text-xs text-slate-500">滑鼠指向折線即時檢視日期與金額 (USD)</p>
+            </div>
+            <div class="inline-flex rounded-lg border border-slate-200 p-0.5 text-xs bg-slate-50">
+              <button id="btnScaleLin" type="button" class="px-2.5 py-1 rounded-md font-medium bg-white shadow-sm text-slate-900">線性</button>
+              <button id="btnScaleLog" type="button" class="px-2.5 py-1 rounded-md font-medium text-slate-500 hover:text-slate-900">對數 Log</button>
+            </div>
+          </div>
+          <div class="relative h-80">
+            <canvas id="navChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Chart 2: Drawdown Curve -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-sm sm:text-base font-bold text-slate-900">已選策略收市回撤 vs Bravos 官方回撤 (%)</h2>
+              <p class="text-xs text-slate-500">同步追蹤歷史高點回撤幅度</p>
+            </div>
+          </div>
+          <div class="relative h-80">
+            <canvas id="ddChart"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- Full 25-Strategy Ranking Table -->
+      <section class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold text-slate-900">全 25 套策略即時對比排行榜</h2>
+            <p class="text-xs text-slate-500">點擊任意一列即可切換為主策略並更新上方折線圖；點擊表頭可排序</p>
+          </div>
+          <span id="tblPeriodTag" class="text-xs font-medium px-2.5 py-1 rounded-full bg-sky-50 text-sky-800 tabular-nums">-</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs sm:text-sm text-left border-collapse">
+            <thead class="bg-slate-100 text-slate-700 border-b border-slate-200">
+              <tr>
+                <th data-sort="code" class="sort-th px-3 py-2.5 font-semibold text-center whitespace-nowrap">Code</th>
+                <th class="px-3 py-2.5 font-semibold whitespace-nowrap">Cash / Moderate / Aggressive 配置</th>
+                <th data-sort="ret" class="sort-th px-3 py-2.5 font-semibold text-right whitespace-nowrap">期間回報</th>
+                <th data-sort="mdd" class="sort-th px-3 py-2.5 font-semibold text-right whitespace-nowrap">最大回撤</th>
+                <th data-sort="ratio" class="sort-th px-3 py-2.5 font-semibold text-right whitespace-nowrap">回報/回撤</th>
+                <th data-sort="nav" class="sort-th px-3 py-2.5 font-semibold text-right whitespace-nowrap">期末資產 (USD)</th>
+                <th data-sort="win" class="sort-th px-3 py-2.5 font-semibold text-right whitespace-nowrap">勝率</th>
+                <th data-sort="excess" class="sort-th px-3 py-2.5 font-semibold text-right whitespace-nowrap">超額 vs 官方</th>
+                <th data-sort="rankRet" class="sort-th px-3 py-2.5 font-semibold text-center whitespace-nowrap">排名</th>
+              </tr>
+            </thead>
+            <tbody id="stratTableBody" class="divide-y divide-slate-100 tabular-nums"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- ==================== VIEW 2: DUAL DATE RANGE COMPARISON (A vs B) ==================== -->
+    <div id="viewCompare" class="hidden space-y-5">
+      <section class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Range A Card -->
+        <div class="bg-white rounded-xl border-2 border-sky-500/40 shadow-sm p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="inline-flex items-center gap-2 text-sm font-bold text-sky-900">
+              <span class="w-3 h-3 rounded-full bg-sky-600"></span>區間 A
+            </span>
+            <span id="cmpDaysA" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-sky-50 text-sky-800 tabular-nums">-</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="cmpStartA" type="date" min="2020-01-02" max="__LATEST_DATE__" value="2023-01-03"
+              class="rounded-lg border border-slate-300 bg-sky-50/40 px-2.5 py-1.5 text-sm font-semibold tabular-nums" />
+            <span class="text-slate-400">至</span>
+            <input id="cmpEndA" type="date" min="2020-01-02" max="__LATEST_DATE__" value="__LATEST_DATE__"
+              class="rounded-lg border border-slate-300 bg-sky-50/40 px-2.5 py-1.5 text-sm font-semibold tabular-nums" />
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-slate-100 tabular-nums">
+            <div><div class="text-[11px] text-slate-500">期末資產</div><div id="cmpNavA" class="font-bold text-slate-900">-</div></div>
+            <div><div class="text-[11px] text-slate-500">期間回報</div><div id="cmpRetA" class="font-bold text-emerald-700">-</div></div>
+            <div><div class="text-[11px] text-slate-500">最大回撤</div><div id="cmpMddA" class="font-bold text-rose-600">-</div></div>
+            <div><div class="text-[11px] text-slate-500">回報/回撤</div><div id="cmpRatioA" class="font-bold text-indigo-700">-</div></div>
+          </div>
+        </div>
+
+        <!-- Range B Card -->
+        <div class="bg-white rounded-xl border-2 border-amber-500/40 shadow-sm p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="inline-flex items-center gap-2 text-sm font-bold text-amber-900">
+              <span class="w-3 h-3 rounded-full bg-amber-500"></span>區間 B
+            </span>
+            <span id="cmpDaysB" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 tabular-nums">-</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="cmpStartB" type="date" min="2020-01-02" max="__LATEST_DATE__" value="2021-01-04"
+              class="rounded-lg border border-slate-300 bg-amber-50/40 px-2.5 py-1.5 text-sm font-semibold tabular-nums" />
+            <span class="text-slate-400">至</span>
+            <input id="cmpEndB" type="date" min="2020-01-02" max="__LATEST_DATE__" value="2024-12-31"
+              class="rounded-lg border border-slate-300 bg-amber-50/40 px-2.5 py-1.5 text-sm font-semibold tabular-nums" />
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-slate-100 tabular-nums">
+            <div><div class="text-[11px] text-slate-500">期末資產</div><div id="cmpNavB" class="font-bold text-slate-900">-</div></div>
+            <div><div class="text-[11px] text-slate-500">期間回報</div><div id="cmpRetB" class="font-bold text-emerald-700">-</div></div>
+            <div><div class="text-[11px] text-slate-500">最大回撤</div><div id="cmpMddB" class="font-bold text-rose-600">-</div></div>
+            <div><div class="text-[11px] text-slate-500">回報/回撤</div><div id="cmpRatioB" class="font-bold text-indigo-700">-</div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Dual Comparison Chart -->
+      <section class="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold text-slate-900">區間 A vs 區間 B 資產淨值走勢對比（以第 1 交易日＝本金對齊）</h2>
+            <p class="text-xs text-slate-500">滑鼠移過折線即可同時查看兩段日子各自對應的真實交易日期與資產金額</p>
+          </div>
+          <div class="inline-flex rounded-lg border border-slate-200 p-0.5 text-xs bg-slate-50">
+            <button id="btnCmpLin" type="button" class="px-2.5 py-1 rounded-md font-medium bg-white shadow-sm text-slate-900">線性</button>
+            <button id="btnCmpLog" type="button" class="px-2.5 py-1 rounded-md font-medium text-slate-500 hover:text-slate-900">對數 Log</button>
+          </div>
+        </div>
+        <div class="relative h-96">
+          <canvas id="cmpChart"></canvas>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="max-w-7xl mx-auto px-4 sm:px-6 pb-8 pt-2">
+    <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-2.5 text-xs text-slate-600">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
+        <div class="flex items-center gap-2 font-bold text-slate-800 text-sm">
+          <span>⚠️ 投資風險提示</span>
+        </div>
+        <div class="font-semibold text-slate-700 tracking-wide">
+          Idea by Tony, Made by Gemini
+        </div>
+      </div>
+      <p class="leading-relaxed">
+        本網頁所載之歷史回測數據、策略表現、技術指標與每日訊號僅供個人研究、數據分析及教學參考，並不構成任何投資建議、買賣要約或收益保證。過去的回測或實盤績效並不代表未來表現。
+      </p>
+      <p class="leading-relaxed">
+        槓桿及反向 ETF（如 UPRO、TQQQ、SOXL、QLD 等 2 倍至 3 倍槓桿產品）具有極高波動性、每日再平衡複利耗損（Volatility Decay）及跳空風險，在急跌或震盪市況下可能於短期內錄得重大本金虧損；實際交易亦會受滑點、手續費、稅務及流動性影響。投資涉及風險，價格可升可跌，作出任何投資決定前請審慎評估自身風險承受能力及財務狀況。
+      </p>
+    </div>
+  </footer>
+
+  <script>
+    // Embedded complete 7-year Excel dataset (2020-01-02 to 2026-12-11, 1,746 trading days)
+    const RAW_DATA = __DATA_PAYLOAD__;
+
+    // Decode Float32Array returns once on load
+    const N_DAYS = RAW_DATA.dates.length;
+    const RET_FLOAT = (() => {
+      const bin = atob(RAW_DATA.retB64);
+      const buf = new ArrayBuffer(bin.length);
+      const u8 = new Uint8Array(buf);
+      for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      return new Float32Array(buf);
+    })();
+
+    // Helper: get daily return for series index (0..18), kind (0=CC, 1=CO, 2=OC), day index (0..N_DAYS-1)
+    function getRet(seriesIdx, kind, dayIdx) {
+      if (seriesIdx < 0) return 0;
+      return RET_FLOAT[(seriesIdx * 3 + kind) * N_DAYS + dayIdx];
+    }
+
+    // Binary search for date range indices [startIdx, endIdx]
+    function resolveDateRange(startStr, endStr) {
+      const dates = RAW_DATA.dates;
+      let s = 0;
+      while (s < N_DAYS - 1 && dates[s] < startStr) s++;
+      let e = N_DAYS - 1;
+      while (e > 0 && dates[e] > endStr) e--;
+      if (e < s) e = s;
+      return [s, e];
+    }
+
+    // Exact Calc_23Dynamic backtest engine
+    function runBacktest(stratCfg, sigIdx, startIdx, endIdx, mode, slip, capital) {
+      const [cS, mS, aS, cSlipM, mSlipM, aSlipM, isSGOV, isAggRS] = stratCfg;
+      const sigStr = RAW_DATA.sigs[sigIdx];
+      const agSw = RAW_DATA.aggrsSw;
+      const sgovAct = RAW_DATA.sgovActive;
+
+      const len = endIdx - startIdx + 1;
+      const navs = new Array(len);
+      const dds = new Array(len);
+      const heldRegs = new Array(len);
+
+      let nav = capital;
+      let peak = capital;
+      let mdd = 0;
+      let entryNav = 0;
+      let exits = 0;
+      let wins = 0;
+
+      const slipMult = (reg, dIdx) => {
+        if (reg === '0') return isSGOV ? 0.4 * (sgovAct[dIdx] === '1' ? 1 : 0) : cSlipM;
+        if (reg === '1') return mSlipM;
+        if (reg === '2') return aSlipM;
+        return 0;
+      };
+      const seriesFor = (reg) => (reg === '0' ? cS : (reg === '1' ? mS : (reg === '2' ? aS : -1)));
+
+      let prevF = 'N'; // 'N' = None
+      for (let k = 0; k < len; k++) {
+        const i = startIdx + k;
+        const eNow = sigStr[i];
+        const fNow = (k === 0)
+          ? (mode === 1 ? eNow : 'N')
+          : (mode === 1 ? eNow : sigStr[i - 1]);
+        heldRegs[k] = fNow;
+
+        if (k === 0) {
+          if (mode === 1 && slip > 0) {
+            nav = capital * (1 - slip * slipMult(eNow, i));
+          } else {
+            nav = capital;
+          }
+          peak = nav;
+          if (fNow !== '0' && fNow !== 'N') entryNav = nav;
+        } else {
+          if (mode === 1) {
+            const r = getRet(seriesFor(prevF), 0, i);
+            let mult = 1 + r;
+            if (fNow !== prevF) {
+              mult *= (1 - slip * slipMult(prevF, i - 1)) * (1 - slip * slipMult(fNow, i));
+            } else if (isAggRS && fNow === '2' && agSw[i] === '1') {
+              mult *= (1 - slip) * (1 - slip);
+            } else if (isSGOV && fNow === '0' && sgovAct[i] !== sgovAct[i - 1]) {
+              mult *= (1 - 0.4 * slip);
+            }
+            nav *= mult;
+          } else {
+            // Mode 2: Next Open
+            if (fNow !== prevF) {
+              const rCO = getRet(seriesFor(prevF), 1, i);
+              const rOC = getRet(seriesFor(fNow), 2, i);
+              const smPrev = slipMult(prevF, i - 1);
+              const smNow = slipMult(fNow, i - 1);
+              nav *= (1 + rCO) * (1 - slip * smPrev) * (1 - slip * smNow) * (1 + rOC);
+            } else if (isAggRS && fNow === '2' && agSw[i - 1] === '1') {
+              const rCO = getRet(aS, 1, i);
+              const rOC = getRet(aS, 2, i);
+              nav *= (1 + rCO) * (1 - slip) * (1 - slip) * (1 + rOC);
+            } else if (isSGOV && fNow === '0' && i >= 2 && sgovAct[i - 1] !== sgovAct[i - 2]) {
+              const rCO = getRet(cS, 1, i);
+              const rOC = getRet(cS, 2, i);
+              nav *= (1 + rCO) * (1 - 0.4 * slip) * (1 + rOC);
+            } else {
+              const r = getRet(seriesFor(prevF), 0, i);
+              nav *= (1 + r);
+            }
+          }
+
+          if (nav > peak) peak = nav;
+          const dd = peak > 0 ? (nav / peak - 1) : 0;
+          if (dd < mdd) mdd = dd;
+
+          // Round tracking (matches Calc_23Dynamic G/H/Win)
+          const isEntry = (fNow !== '0' && fNow !== 'N' && (prevF === '0' || prevF === 'N'));
+          const isExit = (fNow === '0' && prevF !== '0' && prevF !== 'N');
+          if (isEntry) entryNav = nav;
+          if (isExit) {
+            exits++;
+            if (nav > entryNav) wins++;
+          }
+        }
+
+        navs[k] = nav;
+        dds[k] = peak > 0 ? (nav / peak - 1) : 0;
+        prevF = fNow;
+      }
+
+      const totalRet = nav / capital - 1;
+      const ratio = mdd < 0 ? totalRet / Math.abs(mdd) : 0;
+      const winRate = exits === 0 ? (totalRet > 0 ? 1 : 0) : (wins / exits);
+      return { navs, dds, heldRegs, finalNav: nav, totalRet, mdd, ratio, winRate, exits, wins };
+    }
+
+    // Formatters
+    const fmtUSD = (v) => '$' + v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const fmtUSDShort = (v) => {
+      if (v >= 1e6) return '$' + (v / 1e6).toFixed(2) + 'M';
+      if (v >= 1e3) return '$' + (v / 1e3).toFixed(0) + 'K';
+      return '$' + v.toFixed(0);
+    };
+    const fmtPct = (v, sign = false) => (sign && v > 0 ? '+' : '') + (v * 100).toFixed(2) + '%';
+
+    // Vertical Crosshair Plugin for Chart.js
+    const crosshairPlugin = {
+      id: 'verticalCrosshair',
+      afterDatasetsDraw(chart) {
+        const active = chart.tooltip && chart.tooltip.getActiveElements ? chart.tooltip.getActiveElements() : [];
+        if (!active || !active.length) return;
+        const x = active[0].element.x;
+        const { top, bottom } = chart.chartArea;
+        const ctx = chart.ctx;
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(x, top);
+        ctx.lineTo(x, bottom);
+        ctx.lineWidth = 1;
+        ctx.strokeStyle = 'rgba(100, 116, 139, 0.55)';
+        ctx.setLineDash([4, 3]);
+        ctx.stroke();
+        ctx.restore();
+      }
+    };
+    Chart.register(crosshairPlugin);
+
+    // App State
+    const state = {
+      view: 'single',
+      capital: 100000,
+      strategyCode: 25,
+      overlayCode: 0, // 0 = none
+      sigIdx: 13,     // v4.4-P1 Core (+TB50+NoVR)
+      mode: 1,
+      slip: 0.0005,
+      startDate: '2023-01-03',
+      endDate: '__LATEST_DATE__',
+      navScale: 'linear',
+      cmpScale: 'linear',
+      sortKey: 'code',
+      sortAsc: true,
+      cmpStartA: '2023-01-03',
+      cmpEndA: '__LATEST_DATE__',
+      cmpStartB: '2021-01-04',
+      cmpEndB: '2024-12-31',
+      lastSeries: null,
+      dark: false
+    };
+
+    let navChart = null;
+    let ddChart = null;
+    let cmpChart = null;
+
+    // Populate dropdowns
+    function initControls() {
+      const selStrat = document.getElementById('selStrategy');
+      const selOver = document.getElementById('selOverlay');
+      const selSig = document.getElementById('selSignal');
+
+      selOver.innerHTML = '<option value="0">無（僅主策略 vs 官方）</option>';
+      RAW_DATA.strategies.forEach(s => {
+        const label = `Code ${s.code} | ${s.mod} / ${s.agg}`;
+        const opt1 = document.createElement('option');
+        opt1.value = String(s.code);
+        opt1.textContent = label;
+        if (s.code === state.strategyCode) opt1.selected = true;
+        selStrat.appendChild(opt1);
+
+        const opt2 = document.createElement('option');
+        opt2.value = String(s.code);
+        opt2.textContent = label;
+        selOver.appendChild(opt2);
+      });
+
+      RAW_DATA.sigNames.forEach((name, idx) => {
+        const opt = document.createElement('option');
+        opt.value = String(idx);
+        opt.textContent = name;
+        if (idx === state.sigIdx) opt.selected = true;
+        selSig.appendChild(opt);
+      });
+    }
+
+    function describeHolding(strat, reg, dayIdx) {
+      if (reg === 'N') return '尚未進場 (次日開市)';
+      if (reg === '0') {
+        if (strat.cfg[6]) return RAW_DATA.sgovActive[dayIdx] === '1' ? 'Cash · SGOV' : 'Cash · 0% 現金';
+        return 'Cash · ' + strat.cash;
+      }
+      if (reg === '1') return 'Moderate · ' + strat.mod;
+      if (reg === '2') {
+        if (strat.cfg[7]) return 'Aggressive · ' + (RAW_DATA.aggrsAsset[dayIdx] === 'S' ? 'SOXL' : 'TQQQ');
+        return 'Aggressive · ' + strat.agg;
+      }
+      return '-';
+    }
+
+    function updateHoverBar(k) {
+      const ls = state.lastSeries;
+      if (!ls || k < 0 || k >= ls.dates.length) return;
+      const dt = ls.dates[k];
+      const nav = ls.main.navs[k];
+      const ret = nav / state.capital - 1;
+      const offNav = ls.off.navs[k];
+      const dd = ls.main.dds[k];
+      const dayIdx = ls.startIdx + k;
+      const strat = RAW_DATA.strategies[state.strategyCode - 1];
+
+      document.getElementById('hovDate').textContent = dt;
+      document.getElementById('hovNav').textContent = fmtUSD(nav);
+      document.getElementById('hovRet').textContent = fmtPct(ret, true);
+      document.getElementById('hovOffNav').textContent = fmtUSD(offNav);
+      document.getElementById('hovDd').textContent = fmtPct(dd, false);
+      document.getElementById('hovStateBadge').textContent = describeHolding(strat, ls.main.heldRegs[k], dayIdx);
+    }
+
+    function renderSingleView() {
+      const [sIdx, eIdx] = resolveDateRange(state.startDate, state.endDate);
+      const dates = RAW_DATA.dates.slice(sIdx, eIdx + 1);
+      const strat = RAW_DATA.strategies[state.strategyCode - 1];
+      const offStrat = RAW_DATA.strategies[16]; // Code 17
+
+      // Update config bar
+      document.getElementById('cfgCash').textContent = strat.cash;
+      document.getElementById('cfgMod').textContent = strat.mod;
+      document.getElementById('cfgAgg').textContent = strat.agg;
+      document.getElementById('cfgDesc').textContent = strat.desc || '';
+      document.getElementById('lblDays').textContent = `${dates.length} 交易日`;
+      document.getElementById('tblPeriodTag').textContent = `${dates[0]} 至 ${dates[dates.length - 1]}（${dates.length} 日）`;
+
+      // Run official benchmark (Bravos signal idx 0 + Code 17)
+      const offRes = runBacktest(offStrat.cfg, 0, sIdx, eIdx, state.mode, state.slip, state.capital);
+      // Run all 25 strategies for ranking table
+      const allRes = RAW_DATA.strategies.map(st => {
+        const res = runBacktest(st.cfg, state.sigIdx, sIdx, eIdx, state.mode, state.slip, state.capital);
+        return {
+          code: st.code,
+          strat: st,
+          res,
+          ret: res.totalRet,
+          mdd: res.mdd,
+          ratio: res.ratio,
+          nav: res.finalNav,
+          win: res.winRate,
+          excess: res.totalRet - offRes.totalRet
+        };
+      });
+
+      // Compute return rank
+      const sortedByRet = [...allRes].sort((a, b) => b.ret - a.ret);
+      sortedByRet.forEach((item, idx) => { item.rankRet = idx + 1; });
+
+      const mainItem = allRes[state.strategyCode - 1];
+      const mainRes = mainItem.res;
+      const overlayRes = state.overlayCode > 0 ? allRes[state.overlayCode - 1].res : null;
+
+      state.lastSeries = { startIdx: sIdx, dates, main: mainRes, off: offRes, overlay: overlayRes };
+
+      // Update KPI cards
+      document.getElementById('kpiNav').textContent = fmtUSD(mainRes.finalNav);
+      const profit = mainRes.finalNav - state.capital;
+      const elProfit = document.getElementById('kpiProfit');
+      elProfit.textContent = (profit >= 0 ? '+' : '-') + fmtUSD(Math.abs(profit));
+      elProfit.className = `text-base sm:text-lg font-bold tabular-nums mt-1 ${profit >= 0 ? 'text-emerald-700' : 'text-rose-600'}`;
+
+      const elRet = document.getElementById('kpiRet');
+      elRet.textContent = fmtPct(mainRes.totalRet, true);
+      elRet.className = `text-base sm:text-lg font-bold tabular-nums mt-1 ${mainRes.totalRet >= 0 ? 'text-emerald-700' : 'text-rose-600'}`;
+
+      document.getElementById('kpiMdd').textContent = fmtPct(mainRes.mdd, false);
+      document.getElementById('kpiRatio').textContent = mainRes.ratio.toFixed(2) + 'x';
+      document.getElementById('kpiWin').textContent = (mainRes.winRate * 100).toFixed(1) + '%';
+      document.getElementById('kpiOffRet').textContent = fmtPct(offRes.totalRet, true);
+
+      const ex = mainItem.excess;
+      const elEx = document.getElementById('kpiExcess');
+      elEx.textContent = fmtPct(ex, true);
+      elEx.className = `text-base sm:text-lg font-bold tabular-nums mt-1 ${ex >= 0 ? 'text-sky-700' : 'text-rose-600'}`;
+
+      // Initialize hover bar to last trading day
+      updateHoverBar(dates.length - 1);
+
+      // Build/Update NAV Chart
+      const navDatasets = [
+        {
+          label: `Code ${strat.code} 已選策略淨值`,
+          data: mainRes.navs,
+          borderColor: state.dark ? '#38bdf8' : '#1e3a5f',
+          backgroundColor: 'rgba(30, 58, 95, 0.08)',
+          borderWidth: 2.2,
+          pointRadius: 0,
+          pointHoverRadius: 5,
+          pointHoverBackgroundColor: state.dark ? '#38bdf8' : '#1e3a5f',
+          tension: 0.05,
+          fill: false
+        },
+        {
+          label: 'Bravos 官方 (Code 17) 淨值',
+          data: offRes.navs,
+          borderColor: '#d97706',
+          borderDash: [5, 4],
+          borderWidth: 1.8,
+          pointRadius: 0,
+          pointHoverRadius: 4,
+          pointHoverBackgroundColor: '#d97706',
+          tension: 0.05,
+          fill: false
+        }
+      ];
+
+      if (overlayRes) {
+        navDatasets.push({
+          label: `Code ${state.overlayCode} 對比策略淨值`,
+          data: overlayRes.navs,
+          borderColor: '#059669',
+          borderWidth: 1.9,
+          pointRadius: 0,
+          pointHoverRadius: 4,
+          pointHoverBackgroundColor: '#059669',
+          tension: 0.05,
+          fill: false
+        });
+      }
+
+      if (navChart) navChart.destroy();
+      navChart = new Chart(document.getElementById('navChart'), {
+        type: 'line',
+        data: { labels: dates, datasets: navDatasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: { duration: 220 },
+          interaction: { mode: 'index', intersect: false },
+          onHover: (_evt, elements) => {
+            if (elements && elements.length > 0) updateHoverBar(elements[0].index);
+          },
+          plugins: {
+            legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, font: { size: 11 }, color: state.dark ? '#e2e8f0' : '#334155' } },
+            tooltip: {
+              backgroundColor: 'rgba(15, 23, 42, 0.94)',
+              titleFont: { size: 12, weight: 'bold' },
+              bodyFont: { size: 12 },
+              padding: 10,
+              callbacks: {
+                title: (items) => {
+                  const k = items[0].dataIndex;
+                  return `日期：${dates[k]}（${describeHolding(strat, mainRes.heldRegs[k], sIdx + k)}）`;
+                },
+                label: (ctx) => {
+                  const val = ctx.parsed.y;
+                  const pct = (val / state.capital - 1) * 100;
+                  return ` ${ctx.dataset.label}：${fmtUSD(val)} (${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%)`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { maxTicksLimit: 7, font: { size: 11 }, color: state.dark ? '#cbd5e1' : '#64748b' } },
+            y: {
+              type: state.navScale,
+              grid: { color: state.dark ? '#334155' : '#e2e8f0' },
+              ticks: {
+                font: { size: 11 },
+                color: state.dark ? '#cbd5e1' : '#64748b',
+                callback: (v) => fmtUSDShort(v)
+              }
+            }
+          }
+        }
+      });
+
+      // Build/Update Drawdown Chart
+      const ddDatasets = [
+        {
+          label: `Code ${strat.code} 收市回撤 (%)`,
+          data: mainRes.dds.map(d => d * 100),
+          borderColor: '#c2410c',
+          backgroundColor: 'rgba(194, 65, 12, 0.08)',
+          borderWidth: 1.8,
+          pointRadius: 0,
+          pointHoverRadius: 4,
+          fill: true,
+          tension: 0.05
+        },
+        {
+          label: 'Bravos 官方回撤 (%)',
+          data: offRes.dds.map(d => d * 100),
+          borderColor: '#64748b',
+          borderDash: [3, 3],
+          borderWidth: 1.4,
+          pointRadius: 0,
+          pointHoverRadius: 4,
+          fill: false,
+          tension: 0.05
+        }
+      ];
+      if (overlayRes) {
+        ddDatasets.push({
+          label: `Code ${state.overlayCode} 回撤 (%)`,
+          data: overlayRes.dds.map(d => d * 100),
+          borderColor: '#059669',
+          borderWidth: 1.5,
+          pointRadius: 0,
+          pointHoverRadius: 4,
+          fill: false,
+          tension: 0.05
+        });
+      }
+
+      if (ddChart) ddChart.destroy();
+      ddChart = new Chart(document.getElementById('ddChart'), {
+        type: 'line',
+        data: { labels: dates, datasets: ddDatasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: { duration: 220 },
+          interaction: { mode: 'index', intersect: false },
+          onHover: (_evt, elements) => {
+            if (elements && elements.length > 0) updateHoverBar(elements[0].index);
+          },
+          plugins: {
+            legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, font: { size: 11 }, color: state.dark ? '#e2e8f0' : '#334155' } },
+            tooltip: {
+              backgroundColor: 'rgba(15, 23, 42, 0.94)',
+              padding: 10,
+              callbacks: {
+                title: (items) => `日期：${dates[items[0].dataIndex]}`,
+                label: (ctx) => ` ${ctx.dataset.label}：${ctx.parsed.y.toFixed(2)}%`
+              }
+            }
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { maxTicksLimit: 7, font: { size: 11 }, color: state.dark ? '#cbd5e1' : '#64748b' } },
+            y: {
+              max: 0,
+              grid: { color: state.dark ? '#334155' : '#e2e8f0' },
+              ticks: { font: { size: 11 }, color: state.dark ? '#cbd5e1' : '#64748b', callback: (v) => v.toFixed(0) + '%' }
+            }
+          }
+        }
+      });
+
+      // Render 25-strategy ranking table
+      const sortedRows = [...allRes].sort((a, b) => {
+        const diff = a[state.sortKey] - b[state.sortKey];
+        return state.sortAsc ? diff : -diff;
+      });
+      const tbody = document.getElementById('stratTableBody');
+      tbody.innerHTML = sortedRows.map(item => {
+        const isSel = item.code === state.strategyCode;
+        const rowCls = isSel ? 'strat-row selected-row' : (item.code === 21 ? 'strat-row highlight-c21' : 'strat-row');
+        const retCls = item.ret >= 0 ? 'text-emerald-700 font-semibold' : 'text-rose-600 font-semibold';
+        const exCls = item.excess >= 0 ? 'text-sky-700' : 'text-rose-600';
+        return `<tr data-code="${item.code}" class="${rowCls}">
+          <td class="px-3 py-2 text-center font-bold">${item.code}</td>
+          <td class="px-3 py-2 whitespace-nowrap text-slate-700">${item.strat.cash} / <span class="text-sky-800">${item.strat.mod}</span> / <span class="text-emerald-800">${item.strat.agg}</span></td>
+          <td class="px-3 py-2 text-right ${retCls}">${fmtPct(item.ret, true)}</td>
+          <td class="px-3 py-2 text-right text-rose-600">${fmtPct(item.mdd, false)}</td>
+          <td class="px-3 py-2 text-right font-medium text-indigo-700">${item.ratio.toFixed(2)}x</td>
+          <td class="px-3 py-2 text-right font-semibold text-slate-900">${fmtUSD(item.nav)}</td>
+          <td class="px-3 py-2 text-right text-slate-700">${(item.win * 100).toFixed(1)}%</td>
+          <td class="px-3 py-2 text-right ${exCls}">${fmtPct(item.excess, true)}</td>
+          <td class="px-3 py-2 text-center"><span class="inline-block px-2 py-0.5 rounded-full text-xs ${item.rankRet <= 3 ? 'bg-amber-100 text-amber-800 font-bold' : 'bg-slate-100 text-slate-600'}">#${item.rankRet}</span></td>
+        </tr>`;
+      }).join('');
+    }
+
+    function renderCompareView() {
+      const strat = RAW_DATA.strategies[state.strategyCode - 1];
+      const [sA, eA] = resolveDateRange(state.cmpStartA, state.cmpEndA);
+      const [sB, eB] = resolveDateRange(state.cmpStartB, state.cmpEndB);
+      const datesA = RAW_DATA.dates.slice(sA, eA + 1);
+      const datesB = RAW_DATA.dates.slice(sB, eB + 1);
+
+      const resA = runBacktest(strat.cfg, state.sigIdx, sA, eA, state.mode, state.slip, state.capital);
+      const resB = runBacktest(strat.cfg, state.sigIdx, sB, eB, state.mode, state.slip, state.capital);
+
+      document.getElementById('cmpDaysA').textContent = `${datesA.length} 交易日`;
+      document.getElementById('cmpNavA').textContent = fmtUSD(resA.finalNav);
+      document.getElementById('cmpRetA').textContent = fmtPct(resA.totalRet, true);
+      document.getElementById('cmpMddA').textContent = fmtPct(resA.mdd, false);
+      document.getElementById('cmpRatioA').textContent = resA.ratio.toFixed(2) + 'x';
+
+      document.getElementById('cmpDaysB').textContent = `${datesB.length} 交易日`;
+      document.getElementById('cmpNavB').textContent = fmtUSD(resB.finalNav);
+      document.getElementById('cmpRetB').textContent = fmtPct(resB.totalRet, true);
+      document.getElementById('cmpMddB').textContent = fmtPct(resB.mdd, false);
+      document.getElementById('cmpRatioB').textContent = resB.ratio.toFixed(2) + 'x';
+
+      const maxLen = Math.max(datesA.length, datesB.length);
+      const labels = Array.from({ length: maxLen }, (_, i) => `第 ${i + 1} 日`);
+      const padA = resA.navs.concat(Array(maxLen - datesA.length).fill(null));
+      const padB = resB.navs.concat(Array(maxLen - datesB.length).fill(null));
+
+      if (cmpChart) cmpChart.destroy();
+      cmpChart = new Chart(document.getElementById('cmpChart'), {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: `區間 A (${datesA[0]} ~ ${datesA[datesA.length - 1]})`,
+              data: padA,
+              borderColor: '#0284c7',
+              borderWidth: 2.2,
+              pointRadius: 0,
+              pointHoverRadius: 5,
+              tension: 0.05
+            },
+            {
+              label: `區間 B (${datesB[0]} ~ ${datesB[datesB.length - 1]})`,
+              data: padB,
+              borderColor: '#d97706',
+              borderWidth: 2.2,
+              pointRadius: 0,
+              pointHoverRadius: 5,
+              tension: 0.05
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: { duration: 220 },
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, color: state.dark ? '#e2e8f0' : '#334155' } },
+            tooltip: {
+              backgroundColor: 'rgba(15, 23, 42, 0.94)',
+              padding: 10,
+              callbacks: {
+                title: (items) => `對齊進度：第 ${items[0].dataIndex + 1} 個交易日`,
+                label: (ctx) => {
+                  const k = ctx.dataIndex;
+                  const val = ctx.parsed.y;
+                  if (val == null) return null;
+                  const isA = ctx.datasetIndex === 0;
+                  const realDate = isA ? datesA[k] : datesB[k];
+                  const pct = (val / state.capital - 1) * 100;
+                  return ` ${isA ? '區間 A' : '區間 B'} [${realDate}]：${fmtUSD(val)} (${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%)`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { maxTicksLimit: 10, font: { size: 11 }, color: state.dark ? '#cbd5e1' : '#64748b' } },
+            y: {
+              type: state.cmpScale,
+              grid: { color: state.dark ? '#334155' : '#e2e8f0' },
+              ticks: { font: { size: 11 }, color: state.dark ? '#cbd5e1' : '#64748b', callback: (v) => fmtUSDShort(v) }
+            }
+          }
+        }
+      });
+    }
+
+    function renderAll() {
+      if (state.view === 'single') {
+        renderSingleView();
+      } else {
+        renderCompareView();
+      }
+    }
+
+    // Event bindings
+    function bindEvents() {
+      document.getElementById('tabSingle').addEventListener('click', () => {
+        state.view = 'single';
+        document.getElementById('tabSingle').classList.add('active');
+        document.getElementById('tabSingle').classList.remove('text-slate-300');
+        document.getElementById('tabCompare').classList.remove('active');
+        document.getElementById('tabCompare').classList.add('text-slate-300');
+        document.getElementById('viewSingle').classList.remove('hidden');
+        document.getElementById('viewCompare').classList.add('hidden');
+        renderAll();
+      });
+
+      document.getElementById('tabCompare').addEventListener('click', () => {
+        state.view = 'compare';
+        document.getElementById('tabCompare').classList.add('active');
+        document.getElementById('tabCompare').classList.remove('text-slate-300');
+        document.getElementById('tabSingle').classList.remove('active');
+        document.getElementById('tabSingle').classList.add('text-slate-300');
+        document.getElementById('viewCompare').classList.remove('hidden');
+        document.getElementById('viewSingle').classList.add('hidden');
+        renderAll();
+      });
+
+      document.getElementById('inpCapital').addEventListener('input', (e) => {
+        const val = parseFloat(e.target.value);
+        if (val >= 100) { state.capital = val; renderAll(); }
+      });
+      document.getElementById('selStrategy').addEventListener('change', (e) => {
+        state.strategyCode = parseInt(e.target.value, 10);
+        renderAll();
+      });
+      document.getElementById('selOverlay').addEventListener('change', (e) => {
+        state.overlayCode = parseInt(e.target.value, 10);
+        renderAll();
+      });
+      document.getElementById('selSignal').addEventListener('change', (e) => {
+        state.sigIdx = parseInt(e.target.value, 10);
+        renderAll();
+      });
+      document.getElementById('selMode').addEventListener('change', (e) => {
+        state.mode = parseInt(e.target.value, 10);
+        renderAll();
+      });
+      document.getElementById('selSlip').addEventListener('change', (e) => {
+        state.slip = parseFloat(e.target.value);
+        renderAll();
+      });
+
+      const inpStart = document.getElementById('inpStart');
+      const inpEnd = document.getElementById('inpEnd');
+      const clearPresets = () => document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+
+      inpStart.addEventListener('change', (e) => {
+        state.startDate = e.target.value || '2020-01-02';
+        clearPresets();
+        renderAll();
+      });
+      inpEnd.addEventListener('change', (e) => {
+        state.endDate = e.target.value || '__LATEST_DATE__';
+        clearPresets();
+        renderAll();
+      });
+
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          clearPresets();
+          btn.classList.add('active');
+          state.startDate = btn.dataset.start;
+          state.endDate = btn.dataset.end;
+          inpStart.value = state.startDate;
+          inpEnd.value = state.endDate;
+          renderAll();
+        });
+      });
+
+      // Linear / Log toggles
+      document.getElementById('btnScaleLin').addEventListener('click', () => {
+        state.navScale = 'linear';
+        document.getElementById('btnScaleLin').className = 'px-2.5 py-1 rounded-md font-medium bg-white shadow-sm text-slate-900';
+        document.getElementById('btnScaleLog').className = 'px-2.5 py-1 rounded-md font-medium text-slate-500 hover:text-slate-900';
+        renderSingleView();
+      });
+      document.getElementById('btnScaleLog').addEventListener('click', () => {
+        state.navScale = 'logarithmic';
+        document.getElementById('btnScaleLog').className = 'px-2.5 py-1 rounded-md font-medium bg-white shadow-sm text-slate-900';
+        document.getElementById('btnScaleLin').className = 'px-2.5 py-1 rounded-md font-medium text-slate-500 hover:text-slate-900';
+        renderSingleView();
+      });
+
+      document.getElementById('btnCmpLin').addEventListener('click', () => {
+        state.cmpScale = 'linear';
+        document.getElementById('btnCmpLin').className = 'px-2.5 py-1 rounded-md font-medium bg-white shadow-sm text-slate-900';
+        document.getElementById('btnCmpLog').className = 'px-2.5 py-1 rounded-md font-medium text-slate-500 hover:text-slate-900';
+        renderCompareView();
+      });
+      document.getElementById('btnCmpLog').addEventListener('click', () => {
+        state.cmpScale = 'logarithmic';
+        document.getElementById('btnCmpLog').className = 'px-2.5 py-1 rounded-md font-medium bg-white shadow-sm text-slate-900';
+        document.getElementById('btnCmpLin').className = 'px-2.5 py-1 rounded-md font-medium text-slate-500 hover:text-slate-900';
+        renderCompareView();
+      });
+
+      // Compare date pickers
+      document.getElementById('cmpStartA').addEventListener('change', (e) => { state.cmpStartA = e.target.value; renderCompareView(); });
+      document.getElementById('cmpEndA').addEventListener('change', (e) => { state.cmpEndA = e.target.value; renderCompareView(); });
+      document.getElementById('cmpStartB').addEventListener('change', (e) => { state.cmpStartB = e.target.value; renderCompareView(); });
+      document.getElementById('cmpEndB').addEventListener('change', (e) => { state.cmpEndB = e.target.value; renderCompareView(); });
+
+      // Table sorting & row click
+      document.querySelectorAll('.sort-th').forEach(th => {
+        th.addEventListener('click', () => {
+          const key = th.dataset.sort;
+          if (state.sortKey === key) state.sortAsc = !state.sortAsc;
+          else { state.sortKey = key; state.sortAsc = (key === 'code' || key === 'rankRet'); }
+          renderSingleView();
+        });
+      });
+      document.getElementById('stratTableBody').addEventListener('click', (e) => {
+        const tr = e.target.closest('tr[data-code]');
+        if (!tr) return;
+        state.strategyCode = parseInt(tr.dataset.code, 10);
+        document.getElementById('selStrategy').value = String(state.strategyCode);
+        renderSingleView();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    }
+
+
+    function heroThemeClass(sigState, isDark) {
+      if (sigState === 'AGGRESSIVE') {
+        return isDark
+          ? 'border-emerald-400 bg-gradient-to-r from-emerald-950/90 via-teal-950/80 to-slate-900 text-emerald-100'
+          : 'border-emerald-500 bg-gradient-to-r from-emerald-50 via-teal-50 to-emerald-100/70 text-emerald-950';
+      }
+      if (sigState === 'MODERATE') {
+        return isDark
+          ? 'border-sky-400 bg-gradient-to-r from-sky-950/90 via-blue-950/80 to-slate-900 text-sky-100'
+          : 'border-sky-500 bg-gradient-to-r from-sky-50 via-blue-50 to-sky-100/70 text-sky-950';
+      }
+      return isDark
+        ? 'border-amber-400 bg-gradient-to-r from-amber-950/90 via-orange-950/75 to-slate-900 text-amber-100'
+        : 'border-amber-500 bg-gradient-to-r from-amber-50 via-orange-50/70 to-amber-100/70 text-amber-950';
+    }
+
+    function renderSignalHero() {
+      const ls = RAW_DATA.liveSignal;
+      if (!ls) return;
+      const box = document.getElementById('signalHero');
+      box.className = 'rounded-2xl border-2 shadow-md p-4 sm:p-5 transition-colors ' + heroThemeClass(ls.state, state.dark);
+      document.getElementById('heroSignalState').textContent = ls.state;
+      document.getElementById('heroActionPill').textContent = ls.action;
+      document.getElementById('heroPosC25').textContent = ls.posC25;
+      document.getElementById('heroPosAlt').textContent = `Code 24：${ls.posC24} ｜ Code 21：${ls.posC21}`;
+      document.getElementById('heroDateBadge').textContent = `美股收市：${ls.date}`;
+      document.getElementById('heroUpdatedBadge').textContent = `更新：${ls.updatedHKT}`;
+      document.getElementById('heroTotE2').textContent = `${ls.totE2.toFixed(1)}/100`;
+      document.getElementById('heroAE2').textContent = `${ls.aE2.toFixed(1)}/100`;
+      document.getElementById('heroSpx200').textContent = `${ls.spx200 >= 0 ? '+' : ''}${ls.spx200.toFixed(2)}%`;
+      document.getElementById('heroVix').textContent = ls.vix.toFixed(2);
+      document.getElementById('heroAggrs').textContent = ls.aggrs;
+      document.getElementById('heroIrx').textContent = `${ls.irx.toFixed(2)}% (${ls.sgovOn ? 'SGOV' : '現金'})`;
+    }
+
+    function applyTheme(isDark, rerender = true) {
+      state.dark = !!isDark;
+      document.body.classList.toggle('dark-mode', state.dark);
+      document.getElementById('themeIcon').textContent = state.dark ? '☀️' : '🌙';
+      document.getElementById('themeLabel').textContent = state.dark ? '淺色模式' : '夜間深色';
+      try { localStorage.setItem('bravos_theme_dark', state.dark ? '1' : '0'); } catch (_e) {}
+      renderSignalHero();
+      if (rerender) renderAll();
+    }
+
+    function initTheme() {
+      let saved = false;
+      try { saved = localStorage.getItem('bravos_theme_dark') === '1'; } catch (_e) {}
+      applyTheme(saved, false);
+      document.getElementById('btnThemeToggle').addEventListener('click', () => {
+        applyTheme(!state.dark, true);
+      });
+    }
+
+    initTheme();
+    initControls();
+    bindEvents();
+    renderAll();
+  </script>
+</body>
+</html>
